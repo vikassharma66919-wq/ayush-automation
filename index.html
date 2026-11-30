@@ -149,7 +149,7 @@ body.compact .card{padding:12px;margin-bottom:10px}body.compact .stat{padding:11
 <div class="card"><div class="row"><h2>📊 Instagram Post Insights</h2><button class="secondary" onclick="loadInstagramMedia()">↻ Refresh Posts</button></div><p id="mediaMessage" class="muted">Open Analytics to load your Instagram posts.</p><div id="instagramMedia"></div></div>
 </section>
 
-<section class="page" id="page-hashtags"><div class="page-heading"><h1>Hashtag Research</h1><p>Topic-based hashtag ideas for Free Fire and esports posts.</p></div><div class="card"><label>Post topic / keyword</label><input id="hashtagTopic" placeholder="Example: Free Fire tournament, Booyah, custom room"><label>Choose category</label><select id="hashtagCategory"><option value="freefire">Free Fire / Gaming</option><option value="tournament">Tournament</option><option value="esports">Esports / Community</option><option value="reels">Reels / Reach</option></select><button class="primary" onclick="researchHashtags()">Find Hashtags</button><div id="hashtagResults" style="margin-top:15px"></div><p class="muted">Suggestions are curated topic matches, not live Instagram trend or volume data. Check each hashtag in Instagram before posting.</p></div></section>
+<section class="page" id="page-hashtags"><div class="page-heading"><h1>Hashtag Research</h1><p>Topic-based hashtag ideas for Free Fire and esports posts.</p></div><div class="card"><label>Post topic / keyword</label><input id="hashtagTopic" placeholder="Example: Free Fire tournament, Booyah, custom room"><label>Choose category</label><select id="hashtagCategory"><option value="freefire">Free Fire / Gaming</option><option value="tournament">Tournament</option><option value="esports">Esports / Community</option><option value="reels">Reels / Reach</option></select><button class="primary" onclick="researchHashtags()">Find Hashtags</button><div id="hashtagResults" style="margin-top:15px"></div><p class="muted">Shows up to 5 topic-matched hashtags. This dashboard does not verify live Instagram hashtag availability or trend volume; check Instagram search before posting.</p></div></section>
 
 <section class="page" id="page-besttime"><div class="page-heading"><h1>Best Time to Post</h1><p>Suggested posting windows using available recent post performance.</p></div><div class="card"><div class="row"><h2>⏰ Your suggested time slots</h2><button class="secondary" onclick="loadBestTimes()">↻ Calculate</button></div><div id="bestTimeResults" class="muted">Unlock admin access, then calculate recommendations.</div><p class="muted">These are estimates from a small sample of recent posts, not guaranteed peak audience times.</p></div></section>
 
@@ -157,7 +157,7 @@ body.compact .card{padding:12px;margin-bottom:10px}body.compact .stat{padding:11
 
 <section class="page" id="page-captions"><div class="page-heading"><h1>Profile-Based Caption Studio</h1><p>Analyze your recent Instagram posts and create captions using your own performance patterns.</p></div>
 <div class="card"><div class="row"><div><h2>📊 Your Profile Analysis</h2><p class="muted">Uses recent posts and insights from your connected Instagram account.</p></div><button class="secondary" onclick="analyzeCaptionProfile(true)">↻ Analyze Profile</button></div><div id="captionProfileMessage" class="muted">Unlock admin access to analyze your profile.</div><div id="captionProfileSummary" class="info" style="margin-top:12px;display:none"></div></div>
-<div class="card"><h2>✨ Generate captions from your data</h2><label>Reel / post topic (leave blank to use your profile's top post theme)</label><input id="captionTopic" placeholder="Example: Free Entry, 3 back-to-back matches, ₹500 prize"><label>Tone</label><select id="captionTone"><option value="hype">Hype / Energetic</option><option value="professional">Professional</option><option value="friendly">Friendly Hinglish</option><option value="urgent">Urgent / Last chance</option></select><label>Call to action</label><select id="captionCTA"><option value="comment">Comment below</option><option value="dm">DM to register</option><option value="follow">Follow for updates</option><option value="share">Share with squad</option></select><button class="primary" onclick="generateCaption()">Generate 3 Profile-Based Captions</button><div id="captionVariants" style="margin-top:14px"></div><label style="margin-top:15px">Selected caption (edit before posting)</label><textarea id="generatedCaption" placeholder="Choose a generated caption above or generate new ones..."></textarea><div class="row"><button class="secondary" onclick="copyGeneratedCaption()">Copy Selected Caption</button><button class="secondary" onclick="useCaptionInScheduler()">Use in Scheduled Post</button></div><p class="muted">This is a data-based caption generator, not a live Instagram trend detector or an AI service. It ranks your recent posts by available interactions and uses their themes and caption patterns. No caption can guarantee virality.</p></div></section>
+<div class="card"><h2>✨ Generate captions from your data</h2><label>Reel / post topic (leave blank to use your profile's top post theme)</label><input id="captionTopic" placeholder="Example: Free Entry, 3 back-to-back matches, ₹500 prize"><label>Tone</label><select id="captionTone"><option value="hype">Hype / Energetic</option><option value="professional">Professional</option><option value="friendly">Friendly Hinglish</option><option value="urgent">Urgent / Last chance</option></select><label>Call to action</label><select id="captionCTA"><option value="comment">Comment below</option><option value="dm">DM to register</option><option value="follow">Follow for updates</option><option value="share">Share with squad</option></select><button class="primary" onclick="generateCaption()">Generate 3 Profile-Based Captions</button><div id="captionVariants" style="margin-top:14px"></div><label style="margin-top:15px">Selected caption (edit before posting)</label><textarea id="generatedCaption" placeholder="Choose a generated caption above or generate new ones..."></textarea><div class="row"><button class="secondary" onclick="copyGeneratedCaption()">Copy Selected Caption</button><button class="secondary" onclick="useCaptionInScheduler()">Use in Scheduled Post</button></div><p class="muted">Uses your available recent post insights and caption patterns. Each caption includes up to 5 topic-relevant hashtags (Instagram's current limit). Live Instagram-wide search and hashtag availability are not verified by this dashboard. No caption can guarantee virality.</p></div></section>
 
 <section class="page" id="page-competitors"><div class="page-heading"><h1>Competitor Public Profile Tracking</h1><p>Keep a manual record of public gaming/esports profiles.</p></div><div class="card"><h2>➕ Add a profile</h2><label>Instagram username</label><input id="competitorUsername" placeholder="example_gaming"><label>Public profile URL</label><input id="competitorUrl" type="url" placeholder="https://www.instagram.com/example_gaming/"><label>Follower count (manual update)</label><input id="competitorFollowers" type="number" min="0" placeholder="e.g. 12500"><label>Notes</label><textarea id="competitorNotes" placeholder="Content ideas, posting frequency, observations..."></textarea><button class="primary" onclick="addCompetitor()">Save Profile</button></div><div class="card"><div class="row"><h2>Tracked Profiles</h2><button class="secondary" onclick="renderCompetitors()">↻ Refresh</button></div><div id="competitorList"></div><p class="muted">Follower counts and notes are manually entered and saved in this browser only.</p></div></section>
 
@@ -669,17 +669,20 @@ window.refreshAll=async function(){
 window.researchHashtags=function(){
  const topic=$("hashtagTopic").value.trim().toLowerCase(),cat=$("hashtagCategory").value;
  const sets={
-  freefire:["#freefire","#freefireindia","#freefiremax","#garena","#garenafreefire","#freefirecommunity","#booyah","#ffgaming"],
-  tournament:["#freefiretournament","#ffcustomroom","#freefireesports","#esportstournament","#gamingtournament","#indiangamers","#tournament","#ffcustomroom"],
-  esports:["#esports","#mobilegaming","#indiangaming","#gamingcommunity","#esportsindia","#progaming","#gamerlife","#squadgoals"],
-  reels:["#gamingreels","#freefirereels","#gamingclips","#booyahmoment","#reelsindia","#instagaming","#viralreels","#gamingcontent"]
+  freefire:["#freefire","#freefireindia","#freefiremax","#freefirecommunity","#booyah"],
+  tournament:["#freefiretournament","#ffcustomroom","#freefireesports","#gamingtournament","#indiangamers"],
+  esports:["#esports","#mobilegaming","#indiangaming","#gamingcommunity","#esportsindia"],
+  reels:["#gamingreels","#freefirereels","#gamingclips","#booyahmoment","#instagaming"]
  };
  let tags=[...sets[cat]];
  if(topic){
-  const words=topic.split(/[^a-z0-9]+/).filter(w=>w.length>2).slice(0,4).map(w=>"#"+w);
-  tags=[...new Set([...words,...tags])];
+  const topicTags=[];
+  if(/tournament|entry|prize|scrim|custom room|registration/.test(topic))topicTags.push("#freefiretournament","#freefireesports");
+  if(/squad|team|match|kills|booyah/.test(topic))topicTags.push("#freefiresquad","#booyahmoment");
+  tags=[...new Set([...topicTags,...tags])];
  }
- const area=$("hashtagResults");area.innerHTML="<h3>Suggested hashtags</h3>";
+ tags=[...new Set(tags)].slice(0,5);
+ const area=$("hashtagResults");area.innerHTML="<h3>5 topic-matched hashtag suggestions</h3>";
  tags.forEach(t=>{const s=document.createElement("span");s.className="tag";s.textContent=t;area.append(s);});
  const b=document.createElement("button");b.className="secondary";b.textContent="Copy Hashtags";b.onclick=()=>copyText(tags.join(" "));
  area.append(document.createElement("br"),b);
@@ -829,11 +832,17 @@ function renderCaptionProfileSummary(){
 
 function captionHashtags(topic){
  const text=String(topic||"").toLowerCase();
- const tags=["#AYUSHFFESPORTS","#FreeFire","#FreeFireIndia","#FreeFireReels"];
- if(/tournament|entry|prize|scrim|custom room|registration/.test(text))tags.push("#FreeFireTournament","#FFCustomRoom","#FreeFireEsports");
- if(/squad|team|match|kills|booyah/.test(text))tags.push("#FreeFireSquad","#BooyahMoment");
- tags.push("#GamingIndia","#EsportsIndia");
- return [...new Set(tags)].slice(0,9).join(" ");
+ // Instagram caption generator: never exceed the current 5-hashtag limit.
+ // These are topic-matched suggestions, not live-verified hashtag search results.
+ const tags=["#AYUSHFFESPORTS","#FreeFire","#FreeFireIndia"];
+ if(/tournament|entry|prize|scrim|custom room|registration/.test(text)){
+  tags.push("#FreeFireTournament","#FreeFireEsports");
+ }else if(/squad|team|match|kills|booyah/.test(text)){
+  tags.push("#FreeFireSquad","#BooyahMoment");
+ }else{
+  tags.push("#FreeFireEsports","#FreeFireReels");
+ }
+ return [...new Set(tags)].slice(0,5).join(" ");
 }
 
 window.generateCaption=function(){
