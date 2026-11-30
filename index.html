@@ -155,7 +155,9 @@ body.compact .card{padding:12px;margin-bottom:10px}body.compact .stat{padding:11
 
 <section class="page" id="page-calendar"><div class="page-heading"><h1>Monthly Content Calendar</h1><p>View your scheduled posts by date.</p></div><div class="card"><div class="row"><button class="secondary" onclick="changeMonth(-1)">← Previous</button><h2 id="calendarTitle">Content Calendar</h2><button class="secondary" onclick="changeMonth(1)">Next →</button></div><div class="calendar" id="calendarGrid"></div><div id="calendarLegend" class="muted" style="margin-top:12px">Calendar shows posts saved in Scheduled Posts.</div></div></section>
 
-<section class="page" id="page-captions"><div class="page-heading"><h1>Caption + Hashtag Generator</h1><p>Create ready-to-edit captions using built-in templates.</p></div><div class="card"><label>Post topic</label><input id="captionTopic" placeholder="Example: Sunday Solo Tournament"><label>Tone</label><select id="captionTone"><option value="hype">Hype / Energetic</option><option value="professional">Professional</option><option value="friendly">Friendly</option><option value="urgent">Urgent / Last chance</option></select><label>Call to action</label><select id="captionCTA"><option value="comment">Comment below</option><option value="dm">DM to register</option><option value="follow">Follow for updates</option><option value="share">Share with squad</option></select><button class="primary" onclick="generateCaption()">Generate Caption</button><label style="margin-top:15px">Generated caption (edit before posting)</label><textarea id="generatedCaption" placeholder="Your caption will appear here..."></textarea><div class="row"><button class="secondary" onclick="copyGeneratedCaption()">Copy Caption</button><button class="secondary" onclick="useCaptionInScheduler()">Use in Scheduled Post</button></div><p class="muted">This is a built-in template generator. It does not call an external AI service.</p></div></section>
+<section class="page" id="page-captions"><div class="page-heading"><h1>Profile-Based Caption Studio</h1><p>Analyze your recent Instagram posts and create captions using your own performance patterns.</p></div>
+<div class="card"><div class="row"><div><h2>📊 Your Profile Analysis</h2><p class="muted">Uses recent posts and insights from your connected Instagram account.</p></div><button class="secondary" onclick="analyzeCaptionProfile(true)">↻ Analyze Profile</button></div><div id="captionProfileMessage" class="muted">Unlock admin access to analyze your profile.</div><div id="captionProfileSummary" class="info" style="margin-top:12px;display:none"></div></div>
+<div class="card"><h2>✨ Generate captions from your data</h2><label>Reel / post topic (leave blank to use your profile's top post theme)</label><input id="captionTopic" placeholder="Example: Free Entry, 3 back-to-back matches, ₹500 prize"><label>Tone</label><select id="captionTone"><option value="hype">Hype / Energetic</option><option value="professional">Professional</option><option value="friendly">Friendly Hinglish</option><option value="urgent">Urgent / Last chance</option></select><label>Call to action</label><select id="captionCTA"><option value="comment">Comment below</option><option value="dm">DM to register</option><option value="follow">Follow for updates</option><option value="share">Share with squad</option></select><button class="primary" onclick="generateCaption()">Generate 3 Profile-Based Captions</button><div id="captionVariants" style="margin-top:14px"></div><label style="margin-top:15px">Selected caption (edit before posting)</label><textarea id="generatedCaption" placeholder="Choose a generated caption above or generate new ones..."></textarea><div class="row"><button class="secondary" onclick="copyGeneratedCaption()">Copy Selected Caption</button><button class="secondary" onclick="useCaptionInScheduler()">Use in Scheduled Post</button></div><p class="muted">This is a data-based caption generator, not a live Instagram trend detector or an AI service. It ranks your recent posts by available interactions and uses their themes and caption patterns. No caption can guarantee virality.</p></div></section>
 
 <section class="page" id="page-competitors"><div class="page-heading"><h1>Competitor Public Profile Tracking</h1><p>Keep a manual record of public gaming/esports profiles.</p></div><div class="card"><h2>➕ Add a profile</h2><label>Instagram username</label><input id="competitorUsername" placeholder="example_gaming"><label>Public profile URL</label><input id="competitorUrl" type="url" placeholder="https://www.instagram.com/example_gaming/"><label>Follower count (manual update)</label><input id="competitorFollowers" type="number" min="0" placeholder="e.g. 12500"><label>Notes</label><textarea id="competitorNotes" placeholder="Content ideas, posting frequency, observations..."></textarea><button class="primary" onclick="addCompetitor()">Save Profile</button></div><div class="card"><div class="row"><h2>Tracked Profiles</h2><button class="secondary" onclick="renderCompetitors()">↻ Refresh</button></div><div id="competitorList"></div><p class="muted">Follower counts and notes are manually entered and saved in this browser only.</p></div></section>
 
@@ -232,6 +234,7 @@ window.showPage=function(name){
  if(name==="scheduled"||name==="calendar")loadScheduledPosts();
  if(name==="analytics"){loadStats();loadInstagramMedia();loadAdvancedAnalytics();}
  if(name==="besttime")loadBestTimes();
+ if(name==="captions")analyzeCaptionProfile();
  if(name==="competitors")renderCompetitors();
  if(name==="calendar")renderCalendar();
  if(name==="notifications")renderNotifications();
@@ -746,11 +749,141 @@ function renderCalendar(){
  }
 }
 
+let captionProfileAnalysis=null;
+let captionVariantData=[];
+
+function captionPostScore(post){
+ const likes=Number(post.likes)||0;
+ const comments=Number(post.comments)||0;
+ const shares=Number(post.shares)||0;
+ const saves=Number(post.saves)||0;
+ const interactions=Number(post.totalInteractions);
+ return Number.isFinite(interactions)&&interactions>0
+  ? interactions
+  : likes+comments*2+shares*3+saves*3;
+}
+
+function captionCleanText(value){
+ return String(value||"").replace(/https?:\/\/\S+/gi," ").replace(/#[\w]+/g," ").replace(/@[\w.]+/g," ").replace(/[\u{1F300}-\u{1FAFF}]/gu," ").replace(/[^\p{L}\p{N}\s]/gu," ").toLowerCase().trim();
+}
+
+function captionExtractTheme(post){
+ const caption=String(post?.caption||"").split(/\n/).map(x=>x.trim()).filter(Boolean);
+ const first=caption.find(x=>!/^([#@]|https?:)/i.test(x)&&x.length>5);
+ return first?first.slice(0,110):"Free Fire esports and tournament content";
+}
+
+window.analyzeCaptionProfile=async function(force=false){
+ const message=$("captionProfileMessage"),summary=$("captionProfileSummary");
+ if(!adminKey){message.textContent="Unlock admin access first, then analyze your Instagram profile.";return;}
+ if(captionProfileAnalysis&&!force){renderCaptionProfileSummary();return;}
+ message.textContent="Loading recent Instagram posts and insights...";
+ summary.style.display="none";
+ try{
+  let posts=latestMediaPosts;
+  if(force||!posts.length){
+   const d=await api("/api/instagram-media",{headers:headers()});
+   if(!d.success)throw new Error(d.message||"Could not load Instagram media");
+   posts=d.posts||[];
+   latestMediaPosts=posts;
+  }
+  posts=posts.filter(p=>p&& (p.caption||p.likes!==undefined||p.totalInteractions!==undefined));
+  if(!posts.length){
+   captionProfileAnalysis=null;
+   message.textContent="No recent post data was returned. Check Instagram connection and try again.";
+   return;
+  }
+  const ranked=posts.map((p,index)=>({...p,_score:captionPostScore(p),_index:index})).sort((a,b)=>b._score-a._score);
+  const top=ranked.slice(0,Math.min(3,ranked.length));
+  const themeCounts={};
+  const stop=new Set("the and for with your this that from are you our into have has was were free fire gaming tournament esports squad team join play win prize entry comment follow share reel reels video official today tomorrow register registration dm below now best new india india's ka ke ki hai hai apni apna karo karo hai se par aur ek me mein ko this it is on to of a an be we us hum tum".split(" "));
+  top.forEach(p=>{
+   const words=captionCleanText(p.caption).split(/\s+/).filter(w=>w.length>=3&&!stop.has(w)&&!/^\d+$/.test(w));
+   words.forEach(w=>themeCounts[w]=(themeCounts[w]||0)+1);
+  });
+  const themes=Object.entries(themeCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+  const averageLength=Math.round(posts.reduce((sum,p)=>sum+String(p.caption||"").length,0)/posts.length);
+  const ctaCounts={comment:0,dm:0,follow:0,share:0};
+  posts.forEach(p=>{
+   const c=String(p.caption||"").toLowerCase();
+   if(/comment|👇|type below|drop your/.test(c))ctaCounts.comment++;
+   if(/dm|message us|inbox/.test(c))ctaCounts.dm++;
+   if(/follow/.test(c))ctaCounts.follow++;
+   if(/share|tag your squad/.test(c))ctaCounts.share++;
+  });
+  const bestCTA=Object.entries(ctaCounts).sort((a,b)=>b[1]-a[1])[0];
+  captionProfileAnalysis={posts,ranked,top,themes,averageLength,bestCTA:bestCTA&&bestCTA[1]>0?bestCTA[0]:null,analyzedAt:new Date().toLocaleString("en-IN")};
+  renderCaptionProfileSummary();
+ }catch(e){
+  message.textContent="Profile analysis failed: "+e.message;
+ }
+};
+
+function renderCaptionProfileSummary(){
+ const data=captionProfileAnalysis,message=$("captionProfileMessage"),summary=$("captionProfileSummary");
+ if(!data){message.textContent="No profile analysis available yet.";return;}
+ message.textContent="Analysis complete · "+data.analyzedAt;
+ summary.style.display="block";
+ summary.textContent="Analyzed "+data.posts.length+" recent post(s). Top post by available engagement score: "+captionExtractTheme(data.top[0])+" ("+formatNumber(data.top[0]._score)+" score). "+(data.themes.length?"Repeated words in top captions: "+data.themes.join(", ")+". ":"")+"Average caption length: "+data.averageLength+" characters. "+(data.bestCTA?"CTA seen most in your posts: "+data.bestCTA+".":"No repeated CTA pattern detected.");
+}
+
+function captionHashtags(topic){
+ const text=String(topic||"").toLowerCase();
+ const tags=["#AYUSHFFESPORTS","#FreeFire","#FreeFireIndia","#FreeFireReels"];
+ if(/tournament|entry|prize|scrim|custom room|registration/.test(text))tags.push("#FreeFireTournament","#FFCustomRoom","#FreeFireEsports");
+ if(/squad|team|match|kills|booyah/.test(text))tags.push("#FreeFireSquad","#BooyahMoment");
+ tags.push("#GamingIndia","#EsportsIndia");
+ return [...new Set(tags)].slice(0,9).join(" ");
+}
+
 window.generateCaption=function(){
- const topic=$("captionTopic").value.trim()||"Free Fire tournament",tone=$("captionTone").value,cta=$("captionCTA").value;
- const openers={hype:"🔥 READY TO DOMINATE?",professional:"🏆 AYUSH FF ESPORTS UPDATE",friendly:"🎮 Squad ready hai?",urgent:"⏳ LAST CALL, PLAYERS!"};
- const calls={comment:"👇 Comment your IGN below.",dm:"📩 DM us to register.",follow:"➕ Follow @ayush_ff_esports for more updates.",share:"🤝 Apne squad ke saath share karo."};
- $("generatedCaption").value=openers[tone]+"\n\n"+topic+"\n\nJoin the action with AYUSH FF ESPORTS. Bring your best game, play fair and give it your all!\n\n"+calls[cta]+"\n\n#AYUSHFFESPORTS #FreeFire #FreeFireIndia #FreeFireTournament #GamingIndia #EsportsIndia #Booyah";
+ const data=captionProfileAnalysis;
+ if(!data){
+  $("captionProfileMessage").textContent="First tap Analyze Profile. If admin access is unlocked, analysis will load.";
+  analyzeCaptionProfile();
+  return;
+ }
+ const topicInput=$("captionTopic").value.trim();
+ const inferred=data.themes.length?data.themes.slice(0,3).join(" · "):"Free Fire esports / tournament";
+ const topic=topicInput||("Free Fire tournament | "+inferred);
+ const tone=$("captionTone").value,cta=$("captionCTA").value;
+ const calls={
+  comment:"👇 Comment your IGN / squad name below.",
+  dm:"📩 DM @ayush_ff_esports for registration details.",
+  follow:"➕ Follow @ayush_ff_esports for more Free Fire events.",
+  share:"🤝 Share this with your squad and get your team ready."
+ };
+ const hooks={
+  hype:["🔥 AYUSH FF ESPORTS — WHO'S READY TO CLUTCH?","🎮 Squad ready? Let's make this match count!","🏆 Your next Booyah story starts here."],
+  professional:["🏆 AYUSH FF ESPORTS | PLAYER UPDATE","🎯 Competitive players, this one is for you.","📢 A new opportunity for the Free Fire community."],
+  friendly:["🎮 Apni squad ready hai kya?","🔥 Chalo squad, next match apna hai!","👀 Free Fire players, ye update miss mat karna."],
+  urgent:["⏳ Players, details check karo before slots fill!","🚨 Don't miss the next AYUSH FF ESPORTS update.","⚡ Ready raho—registration details yahan hain!"]
+ };
+ const bestPost=data.top[0];
+ const bestTheme=captionExtractTheme(bestPost);
+ const pattern=data.bestCTA||cta;
+ const formats=[
+  {hook:hooks[tone][0],body:"\n\n"+topic+"\n\n"+calls[cta]},
+  {hook:hooks[tone][1],body:"\n\n"+topic+"\n\n"+(data.themes.length?"Your recent captions repeatedly mention "+data.themes.slice(0,2).join(" and ")+". ":"")+calls[cta]},
+  {hook:hooks[tone][2],body:"\n\n"+topic+"\n\n"+"Inspired by the topic of your best-performing recent post: "+bestTheme+". Keep the focus on the event and give viewers one clear action.\n\n"+calls[cta]}
+ ];
+ const tags=captionHashtags(topic);
+ captionVariantData=formats.map((f,i)=>f.hook+f.body+"\n\n"+tags);
+ const area=$("captionVariants");area.innerHTML="";
+ captionVariantData.forEach((caption,index)=>{
+  const card=document.createElement("div");card.className="media-card";
+  const heading=document.createElement("h3");heading.textContent="Caption option "+(index+1);
+  const text=document.createElement("p");text.style.whiteSpace="pre-wrap";text.textContent=caption;
+  const select=document.createElement("button");select.className="secondary";select.textContent="Use this caption";select.onclick=()=>selectCaptionVariant(index);
+  card.append(heading,text,select);area.append(card);
+ });
+ selectCaptionVariant(0);
+ $("captionProfileMessage").textContent="Generated 3 caption options using "+data.posts.length+" recent post(s). Your most-used CTA pattern was "+(pattern||"not detected")+".";
+};
+
+window.selectCaptionVariant=function(index){
+ if(!captionVariantData[index])return;
+ $("generatedCaption").value=captionVariantData[index];
 };
 window.copyGeneratedCaption=()=>copyText($("generatedCaption").value);
 window.useCaptionInScheduler=function(){
