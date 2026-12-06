@@ -872,7 +872,9 @@ window.saveSettings=async function(){
   $("message").textContent="Settings saved successfully!";await loadStatus();
  }catch(e){$("message").textContent="Error: "+e.message;}
 };
-
+$("autoReply").addEventListener("change", async () => {
+  await saveSettings();
+});
 window.schedulePost=async function(){
  if(!adminKey){alert("Unlock dashboard first.");return;}
  const mediaType=$("mediaType").value,mediaUrl=$("mediaUrl").value.trim(),caption=$("postCaption").value,scheduledAt=$("scheduledAt").value;
