@@ -782,8 +782,9 @@ window.loadDMs = async function () {
               method: "POST",
               headers: headers(),
               body: JSON.stringify({
-                recipientId: m.sender_id,
-                message: reply
+  senderId: m.sender_id,
+  message: reply
+})
               })
             });
 
