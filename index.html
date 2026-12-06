@@ -81,6 +81,7 @@ body.compact .card{padding:12px;margin-bottom:10px}body.compact .stat{padding:11
 <div class="nav-title">MAIN MENU</div>
 <button class="nav-btn active" data-page="dashboard" onclick="showPage('dashboard')">🏠 Dashboard</button>
 <button class="nav-btn" data-page="comments" onclick="showPage('comments')">💬 Comments</button>
+ <button class="nav-btn" data-page="dms" onclick="showPage('dms')">📩 DM Messages</button>
 <button class="nav-btn" data-page="autoreply" onclick="showPage('autoreply')">🤖 Auto Reply</button>
 <button class="nav-btn" data-page="scheduled" onclick="showPage('scheduled')">📅 Scheduled Posts</button>
 <button class="nav-btn" data-page="analytics" onclick="showPage('analytics')">📊 Analytics</button>
@@ -107,6 +108,59 @@ body.compact .card{padding:12px;margin-bottom:10px}body.compact .stat{padding:11
 </section>
 
 <section class="page" id="page-comments"><div class="page-heading"><h1>Comments</h1><p>View Instagram comments and automatic reply status.</p></div><div class="card"><div class="row"><h2>Recent Comments</h2><button class="secondary" onclick="loadComments()">↻ Refresh Comments</button></div><div id="comments">Unlock admin access to view comments.</div></div></section>
+
+<section class="page" id="page-dms">
+  <div class="page-heading">
+    <h1>Instagram DM Automation</h1>
+    <p>Manage incoming messages, automatic replies and manual replies.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <h2>📊 DM Overview</h2>
+      <button class="secondary" onclick="loadDMs()">↻ Refresh DMs</button>
+    </div>
+    <div class="grid">
+      <div class="stat"><small>Received</small><strong id="dmReceived">0</strong></div>
+      <div class="stat"><small>Sent</small><strong id="dmSent">0</strong></div>
+      <div class="stat"><small>Replied</small><strong id="dmReplied">0</strong></div>
+      <div class="stat"><small>Failed</small><strong id="dmFailed">0</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🤖 Automatic DM Reply Settings</h2>
+    <div class="row">
+      <div>
+        <strong>Enable Automatic DM Reply</strong>
+        <p class="muted">Turn automatic replies ON or OFF.</p>
+      </div>
+      <input type="checkbox" id="autoDMReply">
+    </div>
+
+    <label>Default Reply Message</label>
+    <textarea id="dmReplyText" maxlength="1000"
+      placeholder="Thanks for your message! How can we help you?"></textarea>
+
+    <label>Keyword Rules</label>
+    <p class="muted">Har line mein keyword | reply likho. Example: registration | DM us for registration details.</p>
+    <textarea id="dmKeywordRules" placeholder="registration | DM us for registration details.
+tournament | Welcome to AYUSH FF ESPORTS!
+price | Please DM us for tournament fees."></textarea>
+
+    <button class="primary" onclick="saveDMSettings()">Save DM Settings</button>
+    <div id="dmSettingsMessage" class="message"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <h2>📩 Instagram DM Inbox</h2>
+      <span class="pill">Latest 200 messages</span>
+    </div>
+    <p id="dmInboxMessage" class="muted">Unlock admin access to view messages.</p>
+    <div id="dmInbox"></div>
+  </div>
+</section>
 
 <section class="page" id="page-autoreply"><div class="page-heading"><h1>Auto Reply</h1><p>Manage automatic Instagram comment replies.</p></div>
 <div class="card"><h2>⚙️ Reply Configuration</h2><div class="row"><div><strong>Automatic Comment Reply</strong><p class="muted">Turn automatic replies on or off.</p></div><input id="autoReply" type="checkbox"></div>
@@ -231,6 +285,10 @@ window.showPage=function(name){
  document.querySelector('[data-page="'+name+'"]')?.classList.add("active");
  $("sidebar").classList.remove("open");
  if(name==="comments")loadComments();
+ if(name==="dms"){
+  loadDMSettings();
+  loadDMs();
+}
  if(name==="scheduled"||name==="calendar")loadScheduledPosts();
  if(name==="analytics"){loadStats();loadInstagramMedia();loadAdvancedAnalytics();}
  if(name==="besttime")loadBestTimes();
@@ -247,7 +305,7 @@ window.saveKey=function(){
  adminKey=value;localStorage.setItem("ayush_admin_key",value);
  $("adminKey").value="";
  $("adminMessage").textContent="Admin key saved for this browser session.";
- refreshAll();loadScheduledPosts();
+ refreshAll(); loadScheduledPosts(); loadDMSettings(); loadDMs();
 };
 window.clearKey=function(){
  localStorage.removeItem("ayush_admin_key");adminKey="";
@@ -546,6 +604,217 @@ window.loadComments = async function () {
   }
 };
 
+
+// ================= INSTAGRAM DM AUTOMATION =================
+
+window.loadDMSettings = async function () {
+  if (!adminKey) return;
+
+  const message = $("dmSettingsMessage");
+  message.textContent = "Loading DM settings...";
+
+  try {
+    const d = await api("/api/dm-settings", {
+      headers: headers()
+    });
+
+    if (!d.success) {
+      throw new Error(d.error || "Unable to load DM settings");
+    }
+
+    const s = d.settings || {};
+
+    $("autoDMReply").checked = Boolean(s.autoDmReply);
+    $("dmReplyText").value = s.autoDmReplyText ||
+      "Thanks for your message! How can we help you?";
+
+    const rules = Array.isArray(s.dmKeywordRules)
+      ? s.dmKeywordRules
+      : [];
+
+    $("dmKeywordRules").value = rules.map(rule =>
+      rule.keyword + " | " + rule.reply
+    ).join("\n");
+
+    message.textContent = "DM settings loaded.";
+  } catch (e) {
+    message.textContent = "Settings Error: " + e.message;
+  }
+};
+
+
+window.saveDMSettings = async function () {
+  if (!adminKey) {
+    alert("Unlock dashboard first.");
+    return;
+  }
+
+  const message = $("dmSettingsMessage");
+  message.textContent = "Saving DM settings...";
+
+  try {
+    const rules = $("dmKeywordRules").value
+      .split("\n")
+      .map(line => {
+        const index = line.indexOf("|");
+        if (index === -1) return null;
+
+        return {
+          keyword: line.slice(0, index).trim(),
+          reply: line.slice(index + 1).trim()
+        };
+      })
+      .filter(rule => rule && rule.keyword && rule.reply);
+
+    const d = await api("/api/dm-settings", {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({
+        autoDmReply: $("autoDMReply").checked,
+        autoDmReplyText: $("dmReplyText").value.trim(),
+        dmKeywordRules: rules
+      })
+    });
+
+    if (!d.success) {
+      throw new Error(d.error || "Could not save settings");
+    }
+
+    message.textContent = "DM settings saved successfully!";
+  } catch (e) {
+    message.textContent = "Save Error: " + e.message;
+  }
+};
+
+
+window.loadDMs = async function () {
+  if (!adminKey) {
+    $("dmInboxMessage").textContent = "Unlock admin access first.";
+    return;
+  }
+
+  const area = $("dmInbox");
+  area.innerHTML = "";
+  $("dmInboxMessage").textContent = "Loading Instagram messages...";
+
+  try {
+    const results = await Promise.all([
+      api("/api/dms", { headers: headers() }),
+      api("/api/dms/stats", { headers: headers() })
+    ]);
+
+    const d = results[0];
+    const stats = results[1].statistics || {};
+
+    if (!d.success) {
+      throw new Error(d.error || "Unable to load DMs");
+    }
+
+    $("dmReceived").textContent = formatNumber(stats.received);
+    $("dmSent").textContent = formatNumber(stats.sent);
+    $("dmReplied").textContent = formatNumber(stats.replied);
+    $("dmFailed").textContent = formatNumber(stats.failed);
+
+    const messages = Array.isArray(d.messages) ? d.messages : [];
+
+    $("dmInboxMessage").textContent =
+      messages.length + " message(s) loaded.";
+
+    if (!messages.length) {
+      area.textContent = "No Instagram DMs received yet.";
+      return;
+    }
+
+    messages.forEach(m => {
+      const card = document.createElement("div");
+      card.className = "comment";
+
+      const username = document.createElement("strong");
+      username.textContent =
+        "@" + (m.sender_username || "Instagram user");
+
+      const direction = document.createElement("span");
+      direction.className = "pill";
+      direction.style.marginLeft = "8px";
+      direction.textContent =
+        m.direction === "outgoing" ? "SENT" : "RECEIVED";
+
+      const text = document.createElement("p");
+      text.textContent = m.text || "Non-text Instagram message";
+
+      const status = document.createElement("small");
+      status.className = "muted";
+      status.textContent =
+        "Status: " + (m.status || "Unknown") +
+        " · " +
+        (m.created_at
+          ? new Date(m.created_at).toLocaleString("en-IN")
+          : "");
+
+      card.append(username, direction, text, status);
+
+      if (m.direction === "incoming" && m.sender_id) {
+        const replyInput = document.createElement("textarea");
+        replyInput.placeholder = "Write a reply...";
+        replyInput.maxLength = 1000;
+        replyInput.style.marginTop = "12px";
+
+        const replyButton = document.createElement("button");
+        replyButton.className = "primary";
+        replyButton.textContent = "Send Reply";
+
+        const replyStatus = document.createElement("p");
+        replyStatus.className = "message";
+
+        replyButton.onclick = async () => {
+          const reply = replyInput.value.trim();
+
+          if (!reply) {
+            replyStatus.textContent = "Enter a reply first.";
+            return;
+          }
+
+          replyButton.disabled = true;
+          replyStatus.textContent = "Sending...";
+
+          try {
+            const result = await api("/api/dms/reply", {
+              method: "POST",
+              headers: headers(),
+              body: JSON.stringify({
+                recipientId: m.sender_id,
+                message: reply
+              })
+            });
+
+            if (!result.success) {
+              throw new Error(result.error || "Reply failed");
+            }
+
+            replyStatus.textContent = "Reply sent successfully!";
+            replyInput.value = "";
+            await loadDMs();
+
+          } catch (e) {
+            replyStatus.textContent = "Reply Error: " + e.message;
+          } finally {
+            replyButton.disabled = false;
+          }
+        };
+
+        card.append(replyInput, replyButton, replyStatus);
+      }
+
+      area.append(card);
+    });
+
+  } catch (e) {
+    $("dmInboxMessage").textContent = "DM Error: " + e.message;
+  }
+};
+
+
+// ================= END DM AUTOMATION =================
 
 window.loadInstagramMedia=async function(){
  if(!adminKey){$("mediaMessage").textContent="Unlock admin access first.";return;}
