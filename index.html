@@ -715,7 +715,7 @@ window.loadDMs = async function () {
     $("dmReplied").textContent = formatNumber(stats.replied);
     $("dmFailed").textContent = formatNumber(stats.failed);
 
-    const messages = Array.isArray(d.messages) ? d.messages : [];
+    const messages = Array.isArray(d.dms) ? d.dms : [];
 
     $("dmInboxMessage").textContent =
       messages.length + " message(s) loaded.";
