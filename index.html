@@ -624,19 +624,20 @@ window.loadDMSettings = async function () {
 
     const s = d.settings || {};
 
-    $("autoDMReply").checked = Boolean(s.autoDmReply);
-    $("dmReplyText").value = s.autoDmReplyText ||
+    $("autoDMReply").checked = Boolean(s.auto_dm_reply);
+    $("dmReplyText").value =
+      s.auto_dm_reply_text ||
       "Thanks for your message! How can we help you?";
 
-    const rules = Array.isArray(s.dmKeywordRules)
-      ? s.dmKeywordRules
+    const rules = Array.isArray(s.dm_keyword_rules)
+      ? s.dm_keyword_rules
       : [];
 
     $("dmKeywordRules").value = rules.map(rule =>
       rule.keyword + " | " + rule.reply
     ).join("\n");
 
-    message.textContent = "DM settings loaded.";
+    message.textContent = "DM settings loaded successfully.";
   } catch (e) {
     message.textContent = "Settings Error: " + e.message;
   }
@@ -672,7 +673,7 @@ window.saveDMSettings = async function () {
       body: JSON.stringify({
         autoDmReply: $("autoDMReply").checked,
         autoDmReplyText: $("dmReplyText").value.trim(),
-        dmKeywordRules: rules
+        keywordRules: rules
       })
     });
 
@@ -680,7 +681,11 @@ window.saveDMSettings = async function () {
       throw new Error(d.error || "Could not save settings");
     }
 
-    message.textContent = "DM settings saved successfully!";
+    message.textContent =
+      "DM settings saved successfully! " +
+      rules.length + " keyword rule(s) saved.";
+
+    await loadDMSettings();
   } catch (e) {
     message.textContent = "Save Error: " + e.message;
   }
