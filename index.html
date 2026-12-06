@@ -676,7 +676,9 @@ window.saveDMSettings = async function () {
         keywordRules: rules
       })
     });
-
+$("autoDMReply").addEventListener("change", async () => {
+  await saveDMSettings();
+});
     if (!d.success) {
       throw new Error(d.error || "Could not save settings");
     }
